@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel de Administración - Catálogo</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:0;padding:0;background:#f4f4f4;color:#333}
+    .wrapper{max-width:1100px;margin:0 auto;padding:20px}
+    h1{text-align:center;margin-bottom:20px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;margin-top:20px}
+    .card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.1);transition:.2s; position:relative;}
+    .card:hover{transform:translateY(-3px)}
+    .media{aspect-ratio:1/1;background:#ddd;display:flex;align-items:center;justify-content:center}
+    .media img{width:100%;height:100%;object-fit:cover}
+    .content{padding:16px}
+    .content h3{margin:0 0 8px;font-size:1.1rem}
+    .price{font-weight:bold;color:#000;margin:4px 0}
+    .desc{font-size:.9rem;color:#555;margin:6px 0}
+    .meta{font-size:.85rem;color:#666;margin:6px 0}
+    .delete-btn{position:absolute;top:8px;right:8px;background:red;color:#fff;border:none;padding:5px 8px;border-radius:6px;cursor:pointer}
+    form{background:#fff;padding:20px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,0.1)}
+    form h2{margin-top:0}
+    form label{display:block;margin:10px 0 5px}
+    form input,form textarea{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px}
+    form button{margin-top:12px;padding:10px 16px;background:#333;color:#fff;border:none;border-radius:6px;cursor:pointer}
+    form button:hover{background:#555}
+    .whatsapp-btn{
+      display:inline-block;
+      margin-top:10px;
+      background:#25D366;
+      color:#fff;
+      border:none;
+      padding:10px 16px;
+      border-radius:6px;
+      font-size:14px;
+      cursor:pointer;
+    }
+    .whatsapp-btn:hover{
+      background:#1ebe57;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <h1>Panel de Administración</h1>
+    <form id="productForm">
+      <h2>Agregar producto</h2>
+      <label for="section">Sección:</label>
+      <input type="text" id="section" placeholder="Ej. Caballero, Dama, Infantil" required>
+      <label for="name">Modelo / Nombre:</label>
+      <input type="text" id="name" required>
+      <label for="color">Colores disponibles:</label>
+      <input type="text" id="color" placeholder="Ej. Rojo, Azul, Negro" required>
+      <label for="price">Precio (MXN):</label>
+      <input type="number" id="price" required>
+      <label for="desc">Descripción:</label>
+      <textarea id="desc" rows="2" required></textarea>
+      <label for="image">Foto (desde tu computadora):</label>
+      <input type="file" id="image" accept="image/*" required>
+      <label for="whatsapp">Número de WhatsApp (opcional para contacto directo):</label>
+      <input type="text" id="whatsapp" placeholder="521XXXXXXXXXX">
+      <button type="submit">Agregar al catálogo</button>
+    </form>
+
+    <div class="grid" id="catalog"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('productForm');
+    const catalog = document.getElementById('catalog');
+
+    let products = JSON.parse(localStorage.getItem('products')) || [];
+
+    function renderCatalog() {
+      catalog.innerHTML = '';
+      products.forEach((p, index) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="media"><img src="${p.image}" alt="${p.name}"/></div>
+          <div class="content">
+            <h3>${p.name}</h3>
+            <p class="meta"><strong>Sección:</strong> ${p.section}</p>
+            <p class="meta"><strong>Colores:</strong> ${p.color}</p>
+            <p class="price">$${p.price} MXN</p>
+            <p class="desc">${p.desc}</p>
+            ${p.whatsapp ? `<button class="whatsapp-btn" onclick="window.open('https://wa.me/${p.whatsapp}','_blank')">Enviar mensaje por WhatsApp</button>` : ''}
+          </div>
+          <button class="delete-btn" onclick="deleteProduct(${index})">Eliminar</button>
+        `;
+        catalog.appendChild(card);
+      });
+    }
+
+    function deleteProduct(index) {
+      products.splice(index, 1);
+      localStorage.setItem('products', JSON.stringify(products));
+      renderCatalog();
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const section = document.getElementById('section').value;
+      const name = document.getElementById('name').value;
+      const color = document.getElementById('color').value;
+      const price = document.getElementById('price').value;
+      const desc = document.getElementById('desc').value;
+      const whatsapp = document.getElementById('whatsapp').value;
+      const imageFile = document.getElementById('image').files[0];
+
+      if(imageFile){
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          const product = {section,name,color,price,desc,image:ev.target.result, whatsapp};
+          products.push(product);
+          localStorage.setItem('products', JSON.stringify(products));
+          renderCatalog();
+          form.reset();
+        }
+        reader.readAsDataURL(imageFile);
+      }
+    });
+
+    renderCatalog();
+  </script>
+</body>
+</html>
